@@ -3,12 +3,12 @@ from models.llm_encoder import TextEncoder
 from models.flow_model import ConditionalFlow
 from tqdm import tqdm
 import pandas as pd
+import torch
+from torch.utils.data import DataLoader
 
 
 def train(df, epochs=10, batch_size=32, lr=1e-4, device="cuda"):
     device = torch.device(device if torch.cuda.is_available() else "cpu")
-
-    # Dataset & loader  (your AstroDataset returns (image_tensor, text_string))
     dataset = AstroDataset(df)
     loader  = DataLoader(dataset, batch_size=batch_size, shuffle=True)
 
@@ -39,5 +39,5 @@ def train(df, epochs=10, batch_size=32, lr=1e-4, device="cuda"):
 
 
 if __name__ == '__main__':
-    nasa = pd.read_csv('../Data/apod_clean.csv')
+    nasa = pd.read_csv('./Data/apod_clean.csv')
     train(nasa, epochs=10, batch_size=32, lr=1e-4, device="cuda")
