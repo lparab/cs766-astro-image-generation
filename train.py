@@ -46,8 +46,8 @@ def save_model(path, flow, llm):
     torch.save(llm.state_dict(), llm_path)
 
 if __name__ == '__main__':
-    nasa = pd.read_csv('./Data/apod_clean.csv')
+    nasa = pd.read_csv('./Data/apod_1000.csv')
     # nasa = nasa[nasa['hdurl'].str.contains(r'\.(jpg|jpeg|png|gif)$', case=False, na=False)] # filter out videos
     nasa_train = nasa[nasa.split == 'train']
-    flow, text_enc = train(nasa_train, epochs=10, batch_size=32, lr=1e-4, device="cuda")
+    flow, text_enc = train(nasa_train, epochs=20, batch_size=32, lr=1e-4, device="cuda")
     save_model('/scr/yren/cs766-astro-image-generation/checkpoints/', flow=flow, llm=text_enc)
