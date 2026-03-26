@@ -11,18 +11,25 @@ import numpy as np
 
 
 
-def make_net(in_features, out_features, cond_dim):
-    return nn.Sequential(
-        nn.Linear(in_features + cond_dim, 256),
-        nn.ReLU(),
-        nn.Linear(256, 256),
-        nn.ReLU(),
-        nn.Linear(256, out_features),
-    )
+class CondNet(nn.Module):
+    def __init__(self, in_features, out_features, cond_dim):
+        super().__init__()
+        self.net = nn.Sequential(
+            nn.Linear(in_features + cond_dim, 256),
+            nn.ReLU(),
+            nn.Linear(256, 256),
+            nn.ReLU(),
+            nn.Linear(256, out_features),
+        )
+
+    def forward(self, x, context):
+        # context: [B, cond_dim], x: [B, in_features]
+        x_cat = torch.cat([x, context], dim=-1)
+        return self.net(x_cat)
 
 
 class ConditionalFlow(nn.Module):
-    def __init__(self, img_dim=224*224*3, cond_dim=128, n_layers=4):
+    def __init__(self, img_dim=96*96*3, cond_dim=128, n_layers=4):
         super().__init__()
         self.img_dim  = img_dim
         self.cond_dim = cond_dim
@@ -39,7 +46,7 @@ class ConditionalFlow(nn.Module):
                 ReversePermutation(features=flow_dim),
                 AffineCouplingTransform(
                     mask=torch.arange(flow_dim) % 2, 
-                    transform_net_create_fn=lambda in_f, out_f: make_net(in_f, out_f, cond_dim=self.cond_dim), # the network that estimates affine transformation parameters
+                    transform_net_create_fn=lambda in_f, out_f: CondNet(in_f, out_f, cond_dim), # the network that estimates affine transformation parameters
                 ),
             ]
 
@@ -57,6 +64,7 @@ class ConditionalFlow(nn.Module):
 
     @torch.no_grad()
     def sample(self, n, context):
-        x = self.flow.sample(n, context=context)   # [n, 512]
-        x = self.img_unproj(x)                     # [n, img_dim]
-        return x.view(n, 3, 224, 224).clamp(0, 1)
+        h = w = int((self.img_dim // 3) ** 0.5)
+        x = self.flow.sample(n, context=context)
+        x = self.img_unproj(x)
+        return x.view(n, 3, h, w).clamp(0, 1)

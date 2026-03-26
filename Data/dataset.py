@@ -13,27 +13,25 @@ class AstroDataset(Dataset):
         self.url_col = 'hdurl'
         self.text_col = 'explanation'
         self.transform = transform or transforms.Compose([
-            transforms.Resize((224, 224)),
+            transforms.Resize((96, 96)),
             transforms.ToTensor(),
         ])
 
     def __len__(self):
         return len(self.df)
 
-    def _fetch_gif(self, url):
-        # Download a GIF and return its first frame as an RGB Image
+    def _fetch_image(self, url):
         response = requests.get(url, timeout=10)
         response.raise_for_status()
         img = Image.open(BytesIO(response.content))
-        img.seek(0) # first frame
+        if hasattr(img, 'n_frames') and img.n_frames > 1:  # handle GIFs
+            img.seek(0)
         return img.convert("RGB")
 
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
         url = row[self.url_col]
         text = row[self.text_col]
-
-        image = self._fetch_gif(url)
+        image = self._fetch_image(url)
         image = self.transform(image)
-
         return image, text
