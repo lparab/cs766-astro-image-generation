@@ -12,6 +12,7 @@ class AstroDataset(Dataset):
         self.df = df.reset_index(drop=True)
         self.url_col = 'hdurl'
         self.text_col = 'explanation'
+        self.image_index_col = 'img_index'
         self.transform = transform or transforms.Compose([
             transforms.Resize((96, 96)),
             transforms.ToTensor(),
@@ -27,11 +28,19 @@ class AstroDataset(Dataset):
         if hasattr(img, 'n_frames') and img.n_frames > 1:  # handle GIFs
             img.seek(0)
         return img.convert("RGB")
+    
+    def _fetch_preloaded_image(self, image_id):
+        '''
+        This function looks for images stored inside ./images/<img_index>.png, replacing the _fetch_image() function which downloads from URLs.
+        '''
+        img = Image.open(f"images/{image_id}.png")
+        return img.convert('RGB')
 
     def __getitem__(self, idx):
         row = self.df.iloc[idx]
         url = row[self.url_col]
         text = row[self.text_col]
-        image = self._fetch_image(url)
+        image_id = row[self.image_index_col]
+        image = self._fetch_preloaded_image(image_id) # self._fetch_image(url)
         image = self.transform(image)
         return image, text
