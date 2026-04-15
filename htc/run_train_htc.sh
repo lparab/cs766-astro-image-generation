@@ -18,6 +18,8 @@ COND_DIM="${11:-256}"
 BATCH_SIZE="${12:-32}"
 
 CHECKPOINT_DIR="${CHECKPOINT_ROOT}/${RUN_NAME}"
+FLOW_CKPT_NAME="${RUN_NAME}-glow-ckpt.pth"
+LLM_CKPT_NAME="${RUN_NAME}-llm-ckpt.pth"
 
 mkdir -p "${IMAGES_DIR}" "${CHECKPOINT_DIR}" logs
 
@@ -41,6 +43,8 @@ python3 train.py \
   --cond_dim "${COND_DIM}" \
   --n_levels "${N_LEVELS}" \
   --n_steps "${N_STEPS}" \
-  --image_size "${IMAGE_SIZE}"
+  --image_size "${IMAGE_SIZE}" \
+  --flow_ckpt_name "${FLOW_CKPT_NAME}" \
+  --llm_ckpt_name "${LLM_CKPT_NAME}"
 
 echo "[CHTC] Training finished. Checkpoints in ${CHECKPOINT_DIR}"

@@ -69,10 +69,10 @@ def train(
 
     return flow, text_enc
 
-def save_model(path, flow, llm):
+def save_model(path, flow, llm, flow_model_name='glow-ckpt.pth', llm_model_name='llm-ckpt.pth'):
     os.makedirs(path, exist_ok=True)
-    flow_path = os.path.join(path, 'glow-ckpt.pth')
-    llm_path = os.path.join(path, 'llm-ckpt.pth')
+    flow_path = os.path.join(path, flow_model_name)
+    llm_path = os.path.join(path, llm_model_name)
 
     torch.save(flow.state_dict(), flow_path)
     torch.save(llm.state_dict(), llm_path)
@@ -119,6 +119,8 @@ if __name__ == '__main__':
     parser.add_argument("--n_levels", type=int, default=4)
     parser.add_argument("--n_steps", type=int, default=8)
     parser.add_argument("--image_size", type=int, default=96)
+    parser.add_argument("--flow_ckpt_name", default="glow-ckpt.pth")
+    parser.add_argument("--llm_ckpt_name", default="llm-ckpt.pth")
     args = parser.parse_args()
 
     nasa = pd.read_csv(args.data_csv)
@@ -143,4 +145,10 @@ if __name__ == '__main__':
     print(f'Train time: {datetime.timedelta(seconds=int(tick() - t0))}')
     
     checkpoint_dir = args.checkpoint_dir
-    save_model(checkpoint_dir, flow=flow, llm=text_enc)
+    save_model(
+        checkpoint_dir,
+        flow=flow,
+        llm=text_enc,
+        flow_model_name=args.flow_ckpt_name,
+        llm_model_name=args.llm_ckpt_name,
+    )

@@ -34,6 +34,9 @@ condor_submit htc/train_sweep.sub
    - writes checkpoints to `checkpoints/`:
      - `glow-ckpt.pth`
      - `llm-ckpt.pth`
+   - for sweeps, checkpoint names are run-specific:
+     - `<run_name>-glow-ckpt.pth`
+     - `<run_name>-llm-ckpt.pth`
 
 ## Where to configure hyperparameters
 
@@ -49,5 +52,6 @@ condor_submit htc/train_sweep.sub
 - `train.py` now supports CLI args for:
   - data locations: `data_csv`, `images_dir`, `checkpoint_dir`
   - model/train params: `epochs`, `image_size`, `n_levels`, `n_steps`, `samples`, `lr`, `cond_dim`, `batch_size`
+  - checkpoint names: `flow_ckpt_name`, `llm_ckpt_name`
 - `Data/dataset.py` still defaults to local preloaded images and now supports `.png`, `.jpg`, and `.jpeg` fallback.
 - If your CHTC environment does not already include dependencies, install them in the job wrapper before running `train.py` (for example with a prebuilt environment or container).
