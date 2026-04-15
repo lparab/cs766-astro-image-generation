@@ -8,13 +8,15 @@ from torchvision import transforms
 
 
 class AstroDataset(Dataset):
-    def __init__(self, df, transform=None):
+    def __init__(self, df, transform=None, images_dir="images", image_size=96):
         self.df = df.reset_index(drop=True)
         self.url_col = 'hdurl'
         self.text_col = 'explanation'
         self.image_index_col = 'img_index'
+        self.images_dir = images_dir
+        self.image_size = image_size
         self.transform = transform or transforms.Compose([
-            transforms.Resize((96, 96)),
+            transforms.Resize((self.image_size, self.image_size)),
             transforms.ToTensor(),
         ])
 
@@ -33,8 +35,22 @@ class AstroDataset(Dataset):
         '''
         This function looks for images stored inside ./images/<img_index>.png, replacing the _fetch_image() function which downloads from URLs.
         '''
-        img = Image.open(f"images/{image_id}.png")
-        return img.convert('RGB')
+        image_id = str(image_id)
+        candidate_paths = [
+            f"{self.images_dir}/{image_id}.png",
+            f"{self.images_dir}/{image_id}.jpg",
+            f"{self.images_dir}/{image_id}.jpeg",
+        ]
+        for path in candidate_paths:
+            try:
+                img = Image.open(path)
+                return img.convert('RGB')
+            except FileNotFoundError:
+                continue
+        raise FileNotFoundError(
+            f"Could not find preloaded image {image_id} in {self.images_dir} "
+            "(looked for .png/.jpg/.jpeg)."
+        )
 
     def __getitem__(self, idx):
         row = self.df.iloc[idx]

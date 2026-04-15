@@ -6,19 +6,37 @@ from tqdm import tqdm
 import pandas as pd
 import os
 import torch
+import argparse
 from torch.utils.data import DataLoader
 from time import time as tick
 import datetime
 
-def train(df, samples=3000, epochs=100, batch_size=32, lr=1e-5, device="cuda", cond_dim=128, n_levels=3, n_steps=8):
+def train(
+    df,
+    samples=3000,
+    epochs=100,
+    batch_size=32,
+    lr=1e-5,
+    device="cuda",
+    cond_dim=128,
+    n_levels=3,
+    n_steps=8,
+    images_dir="images",
+    image_size=96,
+):
     device = torch.device(device if torch.cuda.is_available() else "cpu")
     
     df_sub = df.sample(min(samples, len(df)), ignore_index=True, random_state=42)
-    dataset = AstroDataset(df_sub)
+    dataset = AstroDataset(df_sub, images_dir=images_dir, image_size=image_size)
     loader  = DataLoader(dataset, batch_size=batch_size, shuffle=True)
 
     text_enc = TextEncoder(out_dim=cond_dim).to(device)
-    flow = GlowModel(img_shape=(3, 96, 96), cond_dim=cond_dim, n_levels=n_levels, n_steps=n_steps).to(device)
+    flow = GlowModel(
+        img_shape=(3, image_size, image_size),
+        cond_dim=cond_dim,
+        n_levels=n_levels,
+        n_steps=n_steps,
+    ).to(device)
 
     optimizer = torch.optim.Adam(
         list(flow.parameters()) + list(text_enc.proj.parameters()), lr=lr
@@ -88,24 +106,41 @@ def load_glow_models(path,
     return flow, llm
 
 if __name__ == '__main__':
-    nasa = pd.read_csv('./Data/apod_preloaded_dataset.csv')
+    parser = argparse.ArgumentParser(description="Train text-conditioned Glow model.")
+    parser.add_argument("--data_csv", default="./Data/apod_preloaded_dataset.csv")
+    parser.add_argument("--images_dir", default="images")
+    parser.add_argument("--checkpoint_dir", default="./checkpoints")
+    parser.add_argument("--samples", type=int, default=1000)
+    parser.add_argument("--epochs", type=int, default=50)
+    parser.add_argument("--batch_size", type=int, default=32)
+    parser.add_argument("--lr", type=float, default=1e-5)
+    parser.add_argument("--device", default="cuda")
+    parser.add_argument("--cond_dim", type=int, default=256)
+    parser.add_argument("--n_levels", type=int, default=4)
+    parser.add_argument("--n_steps", type=int, default=8)
+    parser.add_argument("--image_size", type=int, default=96)
+    args = parser.parse_args()
+
+    nasa = pd.read_csv(args.data_csv)
     nasa_train = nasa[nasa.split == 'train']
     
     t0 = tick()
     
     flow, text_enc = train(
         nasa_train, 
-        samples=1000, 
-        epochs=50, 
-        batch_size=32,
-        lr=1e-5, 
-        device="cuda", 
-        cond_dim=256,
-        n_levels=4, 
-        n_steps=8
+        samples=args.samples,
+        epochs=args.epochs,
+        batch_size=args.batch_size,
+        lr=args.lr,
+        device=args.device,
+        cond_dim=args.cond_dim,
+        n_levels=args.n_levels,
+        n_steps=args.n_steps,
+        images_dir=args.images_dir,
+        image_size=args.image_size,
     )
     
     print(f'Train time: {datetime.timedelta(seconds=int(tick() - t0))}')
     
-    checkpoint_dir = '/scr/yren/cs766-astro-image-generation/checkpoints/'
+    checkpoint_dir = args.checkpoint_dir
     save_model(checkpoint_dir, flow=flow, llm=text_enc)
