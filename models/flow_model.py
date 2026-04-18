@@ -70,7 +70,6 @@ class GlowCondNet(nn.Module):
         self.net[-1].bias.data.zero_()
 
     def forward(self, x, context):
-        # Broadcast context [B, 128] to [B, 128, H, W]
         B, C, H, W = x.shape
         context = context.view(B, -1, 1, 1).expand(-1, -1, H, W)
         x_cat = torch.cat([x, context], dim=1)
@@ -105,7 +104,6 @@ class GlowModel(nn.Module):
         )
 
     def log_prob(self, images, context):
-        # images: [B, 3, 96, 96]
         return self.flow.log_prob(images, context=context)
 
     @torch.no_grad()

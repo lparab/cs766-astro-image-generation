@@ -14,7 +14,7 @@ class AstroDataset(Dataset):
         self.text_col = 'explanation'
         self.image_index_col = 'img_index'
         self.transform = transform or transforms.Compose([
-            transforms.Resize((96, 96)),
+            transforms.Resize((224, 224)),
             transforms.ToTensor(),
         ])
 

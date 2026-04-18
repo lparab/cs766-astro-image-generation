@@ -10,7 +10,7 @@ from torch.utils.data import DataLoader
 from time import time as tick
 import datetime
 
-def train(df, samples=3000, epochs=100, batch_size=32, lr=1e-5, device="cuda", cond_dim=128, n_levels=3, n_steps=8):
+def train(df, samples=3000, epochs=100, image_shape=(3, 128, 128), batch_size=32, lr=1e-5, device="cuda", cond_dim=128, n_levels=3, n_steps=8):
     device = torch.device(device if torch.cuda.is_available() else "cpu")
     
     df_sub = df.sample(min(samples, len(df)), ignore_index=True, random_state=42)
@@ -18,7 +18,7 @@ def train(df, samples=3000, epochs=100, batch_size=32, lr=1e-5, device="cuda", c
     loader  = DataLoader(dataset, batch_size=batch_size, shuffle=True)
 
     text_enc = TextEncoder(out_dim=cond_dim).to(device)
-    flow = GlowModel(img_shape=(3, 96, 96), cond_dim=cond_dim, n_levels=n_levels, n_steps=n_steps).to(device)
+    flow = GlowModel(img_shape=image_shape, cond_dim=cond_dim, n_levels=n_levels, n_steps=n_steps).to(device)
 
     optimizer = torch.optim.Adam(
         list(flow.parameters()) + list(text_enc.proj.parameters()), lr=lr
@@ -51,10 +51,10 @@ def train(df, samples=3000, epochs=100, batch_size=32, lr=1e-5, device="cuda", c
 
     return flow, text_enc
 
-def save_model(path, flow, llm):
+def save_model(path, flow, llm, flow_name, llm_name):
     os.makedirs(path, exist_ok=True)
-    flow_path = os.path.join(path, 'glow-ckpt.pth')
-    llm_path = os.path.join(path, 'llm-ckpt.pth')
+    flow_path = os.path.join(path, flow_name)
+    llm_path = os.path.join(path, llm_name)
 
     torch.save(flow.state_dict(), flow_path)
     torch.save(llm.state_dict(), llm_path)
@@ -63,7 +63,7 @@ def save_model(path, flow, llm):
 def load_glow_models(path, 
                      flow_model_name='glow-ckpt.pth', 
                      llm_model_name='llm-ckpt.pth',
-                     img_shape=(3, 96, 96), 
+                     img_shape=(3, 224, 224), 
                      cond_dim=128, 
                      n_levels=3, 
                      n_steps=8):
@@ -95,17 +95,22 @@ if __name__ == '__main__':
     
     flow, text_enc = train(
         nasa_train, 
-        samples=1000, 
-        epochs=50, 
-        batch_size=32,
+        samples=8000, 
+        epochs=80, 
+        image_shape=(3,224,224),
+        batch_size=4,
         lr=1e-5, 
         device="cuda", 
-        cond_dim=256,
-        n_levels=4, 
-        n_steps=8
+        cond_dim=1024,
+        n_levels=5, 
+        n_steps=18
     )
     
     print(f'Train time: {datetime.timedelta(seconds=int(tick() - t0))}')
     
     checkpoint_dir = '/scr/yren/cs766-astro-image-generation/checkpoints/'
-    save_model(checkpoint_dir, flow=flow, llm=text_enc)
+    save_model(checkpoint_dir, 
+               flow=flow, 
+               llm=text_enc,
+               flow_name='glow-ckpt-5.pth',
+               llm_name='llm-ckpt-5.pth')
