@@ -1,3 +1,10 @@
 theme: jekyll-theme-cayman
 title: Text-Conditioned Astronomical Image Generation with Conditional-Normalizing Flows
 description: Project for CS766 Computer Vision, Spring 2026 @ UW Madison
+links:
+  - text: View on Github
+    href: https://github.com/lparab/cs766-astro-image-generation
+  - text: View Proposal
+    href: https://raw.githubusercontent.com/lparab/cs766-astro-image-generation/main/reports/cs766-project-proposal.pdf
+  - text: View Midterm Report
+    href: https://raw.githubusercontent.com/lparab/cs766-astro-image-generation/main/reports/cs766-project-midtermReport.pdf
