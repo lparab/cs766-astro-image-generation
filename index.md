@@ -12,14 +12,44 @@
 * Loukik Parab — lparab2@wisc.edu
 
 
+---
+
 # Project Motivation
 
+The project motivation we had was twofold:
+1. Under-explored topic: There aren't a lot of open-source models related to Astronomical data. The models that exist are mainly built at NASA & universities which have good-quality infrastructure to support research.
+2. Data gap: There are several reasons why astronomical data is lacking currently.
+    1. Infrequent data collection - Astronomical imaging tools, like telescopes, are expensive and bulky. Consequently, large swathes of space are unobserved for longer duration & we often get images taken once a year to understand how the object has changed, whereas having a model would enable us to imagine how one celestial body goes through different phases.
+    2. Accurate annotation - Labelling astronomical images requires domain expertise, otherwise there is a risk of miscategorizing celestial phenomena.
+
+---
 
 # Background
 
+Generative models are a class of machine learning models that learn to model the underlying probability distribution of a dataset, enabling the synthesis of new data samples that resemble the training data. Unlike discriminative models which learn to classify or predict labels, generative models learn the joint distribution of inputs and outputs, allowing them to produce novel, realistic outputs from scratch.
+There are 3 major types of generative models: Generative Adversarial Networks (GANs), Diffusion Models, Normalizing Flows. Normalizing flows learn an exact, invertible transformation between a simple base distribution and the data distribution. They support exact likelihood computation and single-pass generation, making them mathematically principled and computationally efficient. For astronomical image generation tasks where reproducibility, density estimation, and interpretability matter — normalizing flows offer distinct advantages over GANs and diffusion models.
+
+---
 
 # Dataset
 
+For our project, we decided to use the [NASA Astronomical Picture of the Day (APOD)](https://www.kaggle.com/datasets/ahsanneural/nasa-astronomy-picture-of-the-day-1995-2026/data) dataset derived from Kaggle.
+NASA’s APOD program has published one curated astronomical image per day since June 1995, and the compiled dataset aggregates roughly 11,000 entries into a compact CSV file. Each sample consists of a high-resolution astronomical image, an expert-written scientific explanation, and metadata such as title and publication date, forming a naturally aligned paired image–text corpus that is well suited for conditional generative modeling.
+
+## Preprocessing & Cleanup
+
+Here's the preprocessing pipeline that we employed:
+!(Preprocessing pipeline)[assets/data-preprocessing-pipeline.png]
+
+TL;DR - Dropped ~200 entries because of invalid URLs or missing dates or video entries. Retained only captioned images, and caption text was cleaned of formatting syntax with HTML/Markdown keywords. Ensured that only well-captioned (descriptively worded) data items were kept for richer text conditioning.
+
+## Efficient Storage & Data loading
+
+To cope with the storage demands of high-resolution imagery, we initially adopted a streaming-based training pipeline in which only metadata (URLs and captions) are stored locally, images are fetched on the fly during training, and an optional cache retains recently used samples. However, this created a loading latency issue while training on large number of samples, and whenever we trained the model after larger intervals beyond cache retention limit. Therefore, we switched to loading pre-fetched images that were downloaded into the `images/` directory in the repository. The local dataset can be built by running the `download_img.py` script.
+
+The `AstroDataset` class extends PyTorch's `Dataset` and loads pre-saved images from local storage paired with their text explanations. Images are resized to a fixed resolution and converted to tensors. The dataloader samples a configurable subset of the dataset with shuffling enabled during training.
+
+---
 
 # Model & Architecture
 
