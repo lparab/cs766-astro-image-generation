@@ -1,4 +1,4 @@
-# Text-Conditioned Astronomical Image Generation with Conditional Normalizing Flows
+[//]: # Text-Conditioned Astronomical Image Generation with Conditional Normalizing Flows
 
 <div style="display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; justify-content: center;">
   <a href="reports/cs766-project-proposal.pdf" style="display: inline-block; padding: 10px 20px; background-color: #159957; color: white; border-radius: 6px; text-decoration: none; font-weight: bold;">Proposal</a>
@@ -39,7 +39,7 @@ NASA’s APOD program has published one curated astronomical image per day since
 ## Preprocessing & Cleanup
 
 Here's the preprocessing pipeline that we employed:
-!(Preprocessing pipeline)[assets/data-preprocessing-pipeline.png]
+![Preprocessing pipeline](assets/data-preprocessing-pipeline.png)
 
 TL;DR - Dropped ~200 entries because of invalid URLs or missing dates or video entries. Retained only captioned images, and caption text was cleaned of formatting syntax with HTML/Markdown keywords. Ensured that only well-captioned (descriptively worded) data items were kept for richer text conditioning.
 
