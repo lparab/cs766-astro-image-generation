@@ -84,10 +84,29 @@ Gradient clipping (max norm 1.0) is applied to prevent instability from large lo
 ### Architecture Diagram
 
 ![Architecture](assets/glow-architecture.png)
-```
 
+---
 
 # Evaluation metrics
+
+We evaluate our model across three dimensions: Image Realism, Conditional Alignment, Density estimation.
+
+### Image Realism
+
+1. **Fréchet Inception Distance (FID)** — measures the statistical similarity between generated and real images in Inception feature space. Lower is better.
+2. **Kernel Inception Distance (KID)** — measures the Maximum Mean Discrepancy between generated and real feature distributions. Complements FID given the moderate dataset size of ~10,800 images.
+
+### Conditional Alignment
+
+3. **CLIP Score** — computes cosine similarity between generated image embeddings and text embeddings in CLIP's joint multimodal space. Measures how well the generated image matches its text description. Higher is better.
+
+### Density Estimation
+
+4. **Log-Likelihood** — computes the exact conditional log-likelihood `log p(x | c)`, providing a principled assessment of the flow model's density estimation quality. A key advantage of normalizing flows over GANs and diffusion models.
+
+### Key Observation
+
+Better FID/KID does not consistently improve CLIP score, revealing a realism vs. alignment tradeoff — the model can generate visually realistic astronomical images while not necessarily reflecting the input text description. This is a direct consequence of training purely on negative log-likelihood, which optimizes for realism but not text alignment.
 
 
 # Results & Discussion
