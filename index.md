@@ -59,7 +59,7 @@ Our model consists of two jointly trained networks: a text encoder and a conditi
 
 ### Text Encoder
 
-We use a pretrained `bert-base-uncased` model as a frozen feature extractor. BERT tokenizes the astronomical captions and encodes them into embeddings via the `[CLS]` token of its last hidden state. A single trainable linear projection layer maps these 768-dimensional BERT embeddings down to a `cond_dim`-dimensional context vector, which serves as the conditioning signal for the flow model. Only the projection layer is trained — BERT's weights remain frozen throughout.
+We use a pretrained `bert-base-uncased` model as a frozen feature extractor. BERT tokenizes the astronomical captions and encodes them into embeddings via the `[CLS]` token of its last hidden state. A single trainable linear projection layer maps these 768-dimensional BERT embeddings down to a `cond_dim`-dimensional context vector, which serves as the conditioning signal for the flow model. Only the projection layer is trained, BERT's weights remain frozen throughout.
 
 ### Conditional Glow Flow
 
@@ -123,7 +123,7 @@ Its architecture differs from ours as follows:
 2. VAE latent space vs. our pixel space, reducing dimensionality ~50× and improving training stability.
 3. T5-XL vs. our frozen BERT, providing richer semantic representations for conditioning.
 
-We use STARFlow as a reference baseline in our quantitative and qualitative evaluation. Given the significant differences in scale — 3.8B parameters and ~700M training pairs vs. our ~8,000 APOD images — the comparison is not directly fair, but serves to situate our results within the broader landscape of normalizing flow-based image generation.
+We use STARFlow as a reference baseline in our quantitative and qualitative evaluation. Given the significant differences in scale (3.8B parameters and ~700M training pairs vs. our ~8,000 APOD images) the comparison is not directly fair, but it provides an evaluation point for our results within the broader landscape of normalizing-flow based image generation.
 
 ![STARFlow Architecture](assets/starflow-architecture.png)
 
@@ -141,7 +141,7 @@ Early model configurations produced largely incoherent outputs, as shown below. 
 2. **Pixelated artifacts** — checkerboard patterns arising from the squeeze transform at low resolutions
 3. **Blurry textures** — coarse but unstructured outputs with no semantic correspondence to the input caption
 
-These failure modes highlight the core challenge of training normalizing flows in pixel space at scale — the model must simultaneously learn realistic image structure and meaningful text conditioning, without any explicit alignment objective.
+These failure modes highlight the core challenge of training normalizing flows in pixel space at scale; the model must simultaneously learn realistic image structure and meaningful text conditioning, without any explicit alignment objective.
 
 ### Quantitative Results
 
@@ -162,25 +162,25 @@ The qualitative comparison below uses the prompt *"Meteor streak across night sk
 
 ![Qualitative Comparison](assets/qualitative-comparison.png)
 
-STARFlow generates a sharp, semantically precise meteor streak with a clear trajectory and realistic color, while our model (glow-3) produces a blurry, gray texture that captures coarse brightness patterns but lacks fine structural detail and semantic precision. This gap reflects three key differences: STARFlow operates in VAE latent space rather than pixel space, uses a much larger text encoder (T5-XL vs. frozen BERT), and applies classifier-free guidance at inference time to amplify text alignment — none of which our model currently implements.
+STARFlow generates a sharp, semantically precise meteor streak with a clear trajectory and realistic color, while our model (glow-3) produces a blurry, gray texture that captures coarse brightness patterns but lacks fine structural detail and semantic precision. This gap reflects three key differences: STARFlow operates in VAE latent space rather than pixel space, uses a much larger text encoder (T5-XL vs. frozen BERT), and applies classifier-free guidance at inference time to amplify text alignment. None of these our model currently implements.
 
-It is worth noting that this comparison is not entirely fair — STARFlow is a general-purpose model trained on ~700M image-text pairs, while our model is trained on ~8,000 APOD images under significant compute constraints. The gap in performance is expected and reflects the difference in scale rather than a fundamental limitation of the Glow architecture for this task.
+**Note:** This comparison is not entirely fair — STARFlow is a general-purpose model trained on ~700M image-text pairs, while our model is trained on ~8,000 APOD images under significant compute constraints. The gap in performance is expected and reflects the difference in scale rather than a fundamental limitation of the Glow architecture for this task.
 
 # Challenges & Future Work
 
 After trying various hyperparameter tunings, we weren't able to come up with results that surpassed STARflow in quality. Therefore, we analyzed the dataset and compared the architectures of models to understand where we can improve the model. Based on our discussions, we did not have sufficient time to try out all of these changes before the presentation but we noted them:
 
-1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations — blurry outputs, slow convergence, and numerical instability in deeper configurations.
+1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations like blurry outputs, slow convergence, and numerical instability in deeper configurations.
 
-   **Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space — using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
+   **Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
 
-2. Weak text conditioning - Frozen BERT was not trained on astronomical data, meaning its embeddings poorly distinguish domain-specific terminology — for example, "spiral galaxy" and "elliptical galaxy" map to similar vectors. This directly limits the model's ability to produce semantically faithful outputs, as reflected in the low CLIP scores.
+2. Weak text conditioning - Frozen BERT was not trained on astronomical data, meaning its embeddings poorly distinguish domain-specific terminology for ex. "spiral galaxy" and "elliptical galaxy" map to similar vectors. This directly limits the model's ability to produce semantically faithful outputs, as reflected in the low CLIP scores.
 
    **Improvement:** Replacing BERT with AstroBERT, which is domain specific, would yield more discriminative embeddings for astronomical terminology. Alternatively, using CLIP's text encoder would make embeddings directly compatible with the CLIP evaluation metric.
 
 3. Training instability - Several configurations produced black images or pixelated artifacts due to numerical instability in the log-determinant computation. Gradient clipping mitigated this but did not eliminate it entirely.
 
-4. Class imbalance - Solar System and Galaxy categories account for over 65% of the training data. The model is biased toward these dominant categories and underperforms on rare phenomena like auroras and deep field images, whilst mapping brighter phenomena closer to expected distributions.
+4. Class imbalance - Solar System and Galaxy categories account for over 65% of the training data. The model is biased toward these dominant categories and underperforms on rare phenomena like auroras and deep field images, whilst mapping brighter phenomena closer to expected distributions. There is also the issue that older images from before 2002 had much worse resolution compared to newer images, especially the ones captured after 2013. Therefore, there is an inherent data quality imbalance but it does not invalidate our approach.
 
    **Improvement:** Using weighted random sampling during training would improve generalization across rare astronomical categories.
 
@@ -212,7 +212,7 @@ All team members came from different backgrounds including Computer Science & Da
 
 # Disclaimer of AI usage
 
-The usage of AI is prevalent & expected as a part of the modern development workflow according to industry standards in 2026.
+The ethical usage of AI is prevalent & expected as a part of the modern development workflow according to industry standards in 2026.
 We have not used AI for formulation of original ideas, data analysis or formulation of results in this project.
 
 We have used AI in the following tasks, with output verified manually through pair discussions before integrating any results:
