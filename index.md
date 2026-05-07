@@ -6,6 +6,7 @@
 </div>
 
 # Team Members
+
 * Yifan Ren — yren86@wisc.edu
 * Xuerou Li — xli2732@wisc.edu
 * Kathy Jessica Paul — kpaul23@wisc.edu
@@ -165,7 +166,74 @@ STARFlow generates a sharp, semantically precise meteor streak with a clear traj
 
 It is worth noting that this comparison is not entirely fair — STARFlow is a general-purpose model trained on ~700M image-text pairs, while our model is trained on ~8,000 APOD images under significant compute constraints. The gap in performance is expected and reflects the difference in scale rather than a fundamental limitation of the Glow architecture for this task.
 
-# Future Work
+# Challenges & Future Work
 
+After trying various hyperparameter tunings, we weren't able to come up with results that surpassed STARflow in quality. Therefore, we analyzed the dataset and compared the architectures of models to understand where we can improve the model. Based on our discussions, we did not have sufficient time to try out all of these changes before the presentation but we noted them:
+
+1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations — blurry outputs, slow convergence, and numerical instability in deeper configurations
+**Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space — using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
+
+2. Weak text conditioning - Frozen BERT was not trained on astronomical data, meaning its embeddings poorly distinguish domain-specific terminology — for example, "spiral galaxy" and "elliptical galaxy" map to similar vectors. This directly limits the model's ability to produce semantically faithful outputs, as reflected in the low CLIP scores.
+**Improvement:** Replacing BERT with AstroBERT, which is domain specific, would yield more discriminative embeddings for astronomical terminology. Alternatively, using CLIP's text encoder would make embeddings directly compatible with the CLIP evaluation metric.
+
+3. Training instability - Several configurations produced black images or pixelated artifacts due to numerical instability in the log-determinant computation. Gradient clipping mitigated this but did not eliminate it entirely.
+
+4. Class imbalance - Solar System and Galaxy categories account for over 65% of the training data. The model is biased toward these dominant categories and underperforms on rare phenomena like auroras and deep field images, whilst mapping brighter phenomena closer to expected distributions.
+Improvement: Using weighted random sampling during training would improve generalization across rare astronomical categories.
+
+5. Realism vs. alignment tradeoff - Training purely on negative log-likelihood optimizes for realism but provides no explicit signal for text-image alignment. This manifests as the observed gap between FID/KID and CLIP scores across all configurations.
+**Improvement:** Try other Loss functions, for ex. newer papers on Flows published this year augment log-likelihood loss with Perceptual loss which requires VGG for comparison. This adds compute cost but improves quality greatly.
+Augmenting the NLL loss with a CLIP alignment term or perceptual loss would introduce an explicit training signal for text-image alignment:
+```loss = -log p(x | c) + λ · CLIP_loss(generated, text)```
+
+6. Compute constraints - Training was constrained to CHTC VMs with limited GPU memory, restricting batch size to 4 for the largest configurations and capping resolution at 224×224. This prevented exploration of higher resolutions or larger model capacities.
+
+---
+
+# Project Timeline
+
+| Period | Milestone |
+|---|---|
+| Feb 23 – Mar 9 | Data preparation, EDA, preprocessing pipeline |
+| Mar 9 – Mar 25 | Model design, initial training, midterm report |
+| Mar 25 – Apr 8 | Evaluation implementation, training runs and analysis, Baseline model research |
+| Apr 8 – Apr 29 | Full training runs on multiple CPU/GPU platforms & different hyperparameters, results analysis |
+| Apr 29 – May 6 | STARFlow comparison, webpage publication, final report |
+
+All team members came from different backgrounds including Computer Science & Data Science & Statistics, so it was decided to split tasks according to their corresponding strengths. Kathy took up Data preparation & analysis, Loukik worked to fix data issues & improve data loading. Yifan & Xuerou came up with the mathematical basis of the model and evaluation, as well as model implementation. All team members ran different hyperparameter combinations for training & collated our evaluation results. Loukik has handled the repository management, documentation & website updates.
+
+---
 
 # References
+
+1. Kingma, D. P., & Dhariwal, P. (2018). Glow: Generative flow with invertible 1×1 convolutions. *Advances in Neural Information Processing Systems 31*.
+
+2. Papamakarios, G., Pavlakou, T., & Murray, I. (2017). Masked autoregressive flow for density estimation. *Advances in Neural Information Processing Systems 30*.
+
+3. Heusel, M., Ramsauer, H., Unterthiner, T., et al. (2017). GANs trained by a two time-scale update rule converge to a local Nash equilibrium. *Advances in Neural Information Processing Systems 30*.
+
+4. Bińkowski, M., Sutherland, D. J., Arbel, M., et al. (2018). Demystifying MMD GANs. *ICLR 2018 Conference*.
+
+5. Radford, A., Kim, J. W., Hallacy, C., et al. (2021). Learning transferable visual models from natural language supervision. *International Conference on Machine Learning*.
+
+6. Devlin, J., Chang, M. W., Lee, K., & Toutanova, K. (2019). BERT: Pre-training of deep bidirectional transformers for language understanding. *NAACL-HLT 2019*.
+
+7. Dinh, L., Sohl-Dickstein, J., & Bengio, S. (2017). Density estimation using real-valued non-volume preserving transformations. *ICLR 2017*.
+
+8. Ho, J., Jain, A., & Abbeel, P. (2020). Denoising diffusion probabilistic models. *Advances in Neural Information Processing Systems 33*.
+
+9. Goodfellow, I., Pouget-Abadie, J., Mirza, M., et al. (2014). Generative adversarial networks. *Advances in Neural Information Processing Systems 27*.
+
+10. Lanusse, F., Gurkan, G., & Starck, J. L. (2021). Deep generative models for galaxy image simulations. *arXiv:2008.03833*.
+
+11. Mishra-Sharma, S., et al. (2024). PAPERCLIP: Associating astronomical observations and natural language with multi-modal models. *arXiv:2403.08851*.
+
+12. Zaman, R., et al. (2025). AstroLLaVA: Towards the unification of astronomical data and natural language. *arXiv:2504.08583*.
+
+13. Chen, K., et al. (2024). RADiff: Controllable diffusion models for radio astronomical maps generation. *arXiv:2307.02392*.
+
+14. Smith, M. J., & Geach, J. E. (2019). Generative deep fields: Arbitrarily sized, random synthetic astronomical images through deep learning. *arXiv:1904.10286*.
+
+15. Rombach, R., Blattmann, A., Lorenz, D., et al. (2022). High-resolution image synthesis with latent diffusion models. *CVPR 2022*.
+
+16. STARFlow: Scaling Transformer AutoRegressive Flow. Apple ML Research (2024). [https://github.com/apple/ml-starflow](https://github.com/apple/ml-starflow)
