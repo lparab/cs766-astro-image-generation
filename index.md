@@ -1,4 +1,4 @@
-[//]: # Text-Conditioned Astronomical Image Generation with Conditional Normalizing Flows
+[//]: (# Text-Conditioned Astronomical Image Generation with Conditional Normalizing Flows)
 
 <div style="display: flex; gap: 12px; flex-wrap: wrap; margin: 20px 0; justify-content: center;">
   <a href="reports/cs766-project-proposal.pdf" style="display: inline-block; padding: 10px 20px; background-color: #159957; color: white; border-radius: 6px; text-decoration: none; font-weight: bold;">Proposal</a>
@@ -172,25 +172,25 @@ After trying various hyperparameter tunings, we weren't able to come up with res
 
 1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations — blurry outputs, slow convergence, and numerical instability in deeper configurations.
 
-**Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space — using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
+   **Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space — using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
 
 2. Weak text conditioning - Frozen BERT was not trained on astronomical data, meaning its embeddings poorly distinguish domain-specific terminology — for example, "spiral galaxy" and "elliptical galaxy" map to similar vectors. This directly limits the model's ability to produce semantically faithful outputs, as reflected in the low CLIP scores.
 
-**Improvement:** Replacing BERT with AstroBERT, which is domain specific, would yield more discriminative embeddings for astronomical terminology. Alternatively, using CLIP's text encoder would make embeddings directly compatible with the CLIP evaluation metric.
+   **Improvement:** Replacing BERT with AstroBERT, which is domain specific, would yield more discriminative embeddings for astronomical terminology. Alternatively, using CLIP's text encoder would make embeddings directly compatible with the CLIP evaluation metric.
 
 3. Training instability - Several configurations produced black images or pixelated artifacts due to numerical instability in the log-determinant computation. Gradient clipping mitigated this but did not eliminate it entirely.
 
 4. Class imbalance - Solar System and Galaxy categories account for over 65% of the training data. The model is biased toward these dominant categories and underperforms on rare phenomena like auroras and deep field images, whilst mapping brighter phenomena closer to expected distributions.
 
-**Improvement:** Using weighted random sampling during training would improve generalization across rare astronomical categories.
+   **Improvement:** Using weighted random sampling during training would improve generalization across rare astronomical categories.
 
 5. Realism vs. alignment tradeoff - Training purely on negative log-likelihood optimizes for realism but provides no explicit signal for text-image alignment. This manifests as the observed gap between FID/KID and CLIP scores across all configurations.
 
-**Improvement:** Try other Loss functions, for ex. newer papers on Flows published this year augment log-likelihood loss with Perceptual loss which requires VGG for comparison. This adds compute cost but improves quality greatly.
-Augmenting the NLL loss with a CLIP alignment term or perceptual loss would introduce an explicit training signal for text-image alignment:
-```
-loss = -log p(x | c) + λ · CLIP_loss(generated, text)
-```
+   **Improvement:** Try other Loss functions, for ex. newer papers on Flows published this year augment log-likelihood loss with Perceptual loss which requires VGG for comparison. This adds compute cost but improves quality greatly.
+   Augmenting the NLL loss with a CLIP alignment term or perceptual loss would introduce an explicit training signal for text-image alignment:
+   ```
+   loss = -log p(x | c) + λ · CLIP_loss(generated, text)
+   ```
 
 6. Compute constraints - Training was constrained to CHTC VMs with limited GPU memory, restricting batch size to 4 for the largest configurations and capping resolution at 224×224. This prevented exploration of higher resolutions or larger model capacities.
 
