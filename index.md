@@ -11,13 +11,12 @@
 * Kathy Jessica Paul — kpaul23@wisc.edu
 * Loukik Parab — lparab2@wisc.edu
 
-
 ---
 
 # Project Motivation
 
 The project motivation we had was twofold:
-1. Under-explored topic: There aren't a lot of open-source models related to Astronomical data. The models that exist are mainly built at NASA & universities which have good-quality infrastructure to support research.
+1. Research gap: There aren't a lot of open-source models related to Astronomical data. The models that exist are mainly built at NASA & universities which have good-quality infrastructure to support research, and most models associated with this domain are discriminative i.e. they address tasks such as image-to-text, captioning or identification of celestial objects. We wanted to work on an under-explored topic to make full use of this opportunity.
 2. Data gap: There are several reasons why astronomical data is lacking currently.
     1. Infrequent data collection - Astronomical imaging tools, like telescopes, are expensive and bulky. Consequently, large swathes of space are unobserved for longer duration & we often get images taken once a year to understand how the object has changed, whereas having a model would enable us to imagine how one celestial body goes through different phases.
     2. Accurate annotation - Labelling astronomical images requires domain expertise, otherwise there is a risk of miscategorizing celestial phenomena.
@@ -52,6 +51,40 @@ The `AstroDataset` class extends PyTorch's `Dataset` and loads pre-saved images 
 ---
 
 # Model & Architecture
+
+Our model consists of two jointly trained networks: a text encoder and a conditional normalizing flow.
+
+### Text Encoder
+
+We use a pretrained `bert-base-uncased` model as a frozen feature extractor. BERT tokenizes the astronomical captions and encodes them into embeddings via the `[CLS]` token of its last hidden state. A single trainable linear projection layer maps these 768-dimensional BERT embeddings down to a `cond_dim`-dimensional context vector, which serves as the conditioning signal for the flow model. Only the projection layer is trained — BERT's weights remain frozen throughout.
+
+### Conditional Glow Flow
+
+The flow model is a multi-scale Glow architecture operating directly in pixel space. For each of `n_levels` levels, the following sequence is applied:
+
+1. **Squeeze Transform** — rearranges spatial dimensions into channels: `[B, C, H, W] → [B, 4C, H/2, W/2]`
+2. **ActNorm** — per-channel activation normalization
+3. **Invertible 1×1 Convolution** — learnable channel mixing, initialized from a random orthogonal matrix
+4. **Affine Coupling Transform** — splits channels by an even/odd mask and transforms one half conditioned on the other via GlowCondNet
+
+**GlowCondNet** is a convolutional network inside each coupling layer that receives the image features concatenated with the spatially expanded context vector, producing the scale and shift parameters for the affine transform. Its last layer is zero-initialized for training stability.
+
+The base distribution is a standard Gaussian matched to the final spatial dimensions after all squeeze operations.
+
+### Training
+
+Both models are trained jointly using the **Adam optimizer** with a learning rate of `1e-5`. The training loss is the negative log-likelihood of real images given their text descriptions:
+
+```
+loss = -log p(x | c)
+```
+
+Gradient clipping (max norm 1.0) is applied to prevent instability from large log-determinant gradients. Small uniform dequantization noise is added to images before each forward pass to convert discrete pixel values to a continuous distribution.
+
+### Architecture Diagram
+
+![Architecture](assets/glow-architecture.png)
+```
 
 
 # Evaluation metrics
