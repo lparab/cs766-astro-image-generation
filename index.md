@@ -48,6 +48,8 @@ To cope with the storage demands of high-resolution imagery, we initially adopte
 
 The `AstroDataset` class extends PyTorch's `Dataset` and loads pre-saved images from local storage paired with their text explanations. Images are resized to a fixed resolution and converted to tensors. The dataloader samples a configurable subset of the dataset with shuffling enabled during training.
 
+**Note**: One of the major challenges we faced was with Compute availability. Since our system fetches high-resolution images and transforms them into low-scale vector objects, we were unable to train on more than 8000 images even with the CHTC machines & our own laptops. This led to severe performance hindrance that may be resolved by better architectural decisions or larger compute allocation!
+
 ---
 
 # Model & Architecture
@@ -106,11 +108,62 @@ We evaluate our model across three dimensions: Image Realism, Conditional Alignm
 
 ### Key Observation
 
-Better FID/KID does not consistently improve CLIP score, revealing a realism vs. alignment tradeoff — the model can generate visually realistic astronomical images while not necessarily reflecting the input text description. This is a direct consequence of training purely on negative log-likelihood, which optimizes for realism but not text alignment.
+Better FID/KID does not consistently improve CLIP score, revealing a realism vs. alignment tradeoff - the model can generate visually realistic astronomical images while not necessarily reflecting the input text description. This is a direct consequence of training purely on negative log-likelihood, which optimizes for realism but not text alignment.
 
+---
+
+# A new SOTA baseline - STARflow
+
+While researching existing normalizing flow models, we could not find models that were dedicated for astronomical image generation task. Therefore, we looked for generalized models and identified [STARFlow (Scaling Transformer AutoRegressive Flow)](https://github.com/apple/ml-starflow) by Apple ML as the current state-of-the-art in text-conditioned image generation using normalizing flows. Released in late 2025, STARFlow combines autoregressive Transformer blocks with normalizing flows, operating in the latent space of a pretrained VAE encoder rather than pixel space.
+
+Its architecture differs from ours in three key ways:
+
+1. **Flow type** — autoregressive Transformer flow vs. our Glow coupling flow
+2. **Operating space** — VAE latent space vs. our pixel space, reducing dimensionality ~50× and improving training stability
+3. **Text encoder** — T5-XL vs. our frozen BERT, providing richer semantic representations for conditioning
+
+We use STARFlow as a reference baseline in our quantitative and qualitative evaluation. Given the significant differences in scale — 3.8B parameters and ~700M training pairs vs. our ~8,000 APOD images — the comparison is not directly fair, but serves to situate our results within the broader landscape of normalizing flow-based image generation.
+
+![STARFlow Architecture](assets/starflow-architecture.png)
+
+---
 
 # Results & Discussion
 
+### Initial Results
+
+Early model configurations produced largely incoherent outputs, as shown below. Several failure modes were observed across configurations:
+
+![Failed Generations](assets/failed-image-generation.png)
+
+1. **Black images** — numerical instability in the flow caused out-of-range values clamped to zero, common in deeper configurations before convergence
+2. **Pixelated artifacts** — checkerboard patterns arising from the squeeze transform at low resolutions
+3. **Blurry textures** — coarse but unstructured outputs with no semantic correspondence to the input caption
+
+These failure modes highlight the core challenge of training normalizing flows in pixel space at scale — the model must simultaneously learn realistic image structure and meaningful text conditioning, without any explicit alignment objective.
+
+### Quantitative Results
+
+We trained seven model configurations varying resolution, depth, conditioning dimension, and training samples, and compared against STARFlow as a reference baseline.
+
+![Quantitative Comparison](assets/quantitative-comparison.png)
+
+Key observations:
+
+1. **Resolution effect** — increasing resolution from 96×96 to 224×224 consistently improves FID and KID, as higher resolution preserves more structural detail for the flow to learn from.
+2. **Model capacity** — deeper models with more levels and steps improve distribution matching.
+3. **Realism vs. alignment tradeoff** — glow-5 achieves the best FID and KID but not the best CLIP score; glow-3 achieves the best CLIP score despite lower realism metrics.
+4. **STARFlow gap** — STARFlow outperforms all our configurations across all metrics, operating in latent space with a much larger text encoder and guidance mechanism.
+
+### Qualitative Comparison
+
+The qualitative comparison below uses the prompt *"Meteor streak across night sky"*:
+
+![Qualitative Comparison](assets/qualitative-comparison.png)
+
+STARFlow generates a sharp, semantically precise meteor streak with a clear trajectory and realistic color, while our model (glow-3) produces a blurry, gray texture that captures coarse brightness patterns but lacks fine structural detail and semantic precision. This gap reflects three key differences: STARFlow operates in VAE latent space rather than pixel space, uses a much larger text encoder (T5-XL vs. frozen BERT), and applies classifier-free guidance at inference time to amplify text alignment — none of which our model currently implements.
+
+It is worth noting that this comparison is not entirely fair — STARFlow is a general-purpose model trained on ~700M image-text pairs, while our model is trained on ~8,000 APOD images under significant compute constraints. The gap in performance is expected and reflects the difference in scale rather than a fundamental limitation of the Glow architecture for this task.
 
 # Future Work
 
