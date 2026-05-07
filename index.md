@@ -117,11 +117,11 @@ Better FID/KID does not consistently improve CLIP score, revealing a realism vs.
 
 While researching existing normalizing flow models, we could not find models that were dedicated for astronomical image generation task. Therefore, we looked for generalized models and identified [STARFlow (Scaling Transformer AutoRegressive Flow)](https://github.com/apple/ml-starflow) by Apple ML as the current state-of-the-art in text-conditioned image generation using normalizing flows. Released in late 2025, STARFlow combines autoregressive Transformer blocks with normalizing flows, operating in the latent space of a pretrained VAE encoder rather than pixel space.
 
-Its architecture differs from ours in three key ways:
+Its architecture differs from ours as follows:
 
-1. **Flow type** — autoregressive Transformer flow vs. our Glow coupling flow
-2. **Operating space** — VAE latent space vs. our pixel space, reducing dimensionality ~50× and improving training stability
-3. **Text encoder** — T5-XL vs. our frozen BERT, providing richer semantic representations for conditioning
+1. Autoregressive Transformer flow vs. our Glow coupling flow.
+2. VAE latent space vs. our pixel space, reducing dimensionality ~50× and improving training stability.
+3. T5-XL vs. our frozen BERT, providing richer semantic representations for conditioning.
 
 We use STARFlow as a reference baseline in our quantitative and qualitative evaluation. Given the significant differences in scale — 3.8B parameters and ~700M training pairs vs. our ~8,000 APOD images — the comparison is not directly fair, but serves to situate our results within the broader landscape of normalizing flow-based image generation.
 
@@ -170,21 +170,27 @@ It is worth noting that this comparison is not entirely fair — STARFlow is a g
 
 After trying various hyperparameter tunings, we weren't able to come up with results that surpassed STARflow in quality. Therefore, we analyzed the dataset and compared the architectures of models to understand where we can improve the model. Based on our discussions, we did not have sufficient time to try out all of these changes before the presentation but we noted them:
 
-1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations — blurry outputs, slow convergence, and numerical instability in deeper configurations
+1. Pixel-space scalability - Operating directly in pixel space at 224×224 resolution means the flow must model ~150,000 continuous dimensions per image. This is the root cause of most observed limitations — blurry outputs, slow convergence, and numerical instability in deeper configurations.
+
 **Improvement:** Moving to latent space would reduce this to ~3,000 dimensions. Replacing pixel-space flow with a VAE-encoded latent space — using a pretrained VAE such as the one from Stable Diffusion would improve training stability, and allow higher effective resolution without additional compute cost.
 
 2. Weak text conditioning - Frozen BERT was not trained on astronomical data, meaning its embeddings poorly distinguish domain-specific terminology — for example, "spiral galaxy" and "elliptical galaxy" map to similar vectors. This directly limits the model's ability to produce semantically faithful outputs, as reflected in the low CLIP scores.
+
 **Improvement:** Replacing BERT with AstroBERT, which is domain specific, would yield more discriminative embeddings for astronomical terminology. Alternatively, using CLIP's text encoder would make embeddings directly compatible with the CLIP evaluation metric.
 
 3. Training instability - Several configurations produced black images or pixelated artifacts due to numerical instability in the log-determinant computation. Gradient clipping mitigated this but did not eliminate it entirely.
 
 4. Class imbalance - Solar System and Galaxy categories account for over 65% of the training data. The model is biased toward these dominant categories and underperforms on rare phenomena like auroras and deep field images, whilst mapping brighter phenomena closer to expected distributions.
-Improvement: Using weighted random sampling during training would improve generalization across rare astronomical categories.
+
+**Improvement:** Using weighted random sampling during training would improve generalization across rare astronomical categories.
 
 5. Realism vs. alignment tradeoff - Training purely on negative log-likelihood optimizes for realism but provides no explicit signal for text-image alignment. This manifests as the observed gap between FID/KID and CLIP scores across all configurations.
+
 **Improvement:** Try other Loss functions, for ex. newer papers on Flows published this year augment log-likelihood loss with Perceptual loss which requires VGG for comparison. This adds compute cost but improves quality greatly.
 Augmenting the NLL loss with a CLIP alignment term or perceptual loss would introduce an explicit training signal for text-image alignment:
-```loss = -log p(x | c) + λ · CLIP_loss(generated, text)```
+```
+loss = -log p(x | c) + λ · CLIP_loss(generated, text)
+```
 
 6. Compute constraints - Training was constrained to CHTC VMs with limited GPU memory, restricting batch size to 4 for the largest configurations and capping resolution at 224×224. This prevented exploration of higher resolutions or larger model capacities.
 
@@ -193,7 +199,7 @@ Augmenting the NLL loss with a CLIP alignment term or perceptual loss would intr
 # Project Timeline
 
 | Period | Milestone |
-|---|---|
+|-----|-----|
 | Feb 23 – Mar 9 | Data preparation, EDA, preprocessing pipeline |
 | Mar 9 – Mar 25 | Model design, initial training, midterm report |
 | Mar 25 – Apr 8 | Evaluation implementation, training runs and analysis, Baseline model research |
@@ -201,6 +207,17 @@ Augmenting the NLL loss with a CLIP alignment term or perceptual loss would intr
 | Apr 29 – May 6 | STARFlow comparison, webpage publication, final report |
 
 All team members came from different backgrounds including Computer Science & Data Science & Statistics, so it was decided to split tasks according to their corresponding strengths. Kathy took up Data preparation & analysis, Loukik worked to fix data issues & improve data loading. Yifan & Xuerou came up with the mathematical basis of the model and evaluation, as well as model implementation. All team members ran different hyperparameter combinations for training & collated our evaluation results. Loukik has handled the repository management, documentation & website updates.
+
+---
+
+# Disclaimer of AI usage
+
+The usage of AI is prevalent & expected as a part of the modern development workflow according to industry standards in 2026.
+We have not used AI for formulation of original ideas, data analysis or formulation of results in this project.
+
+We have used AI in the following tasks, with output verified manually through pair discussions before integrating any results:
+1. Summarization of multiple research papers and understanding mathematical concepts.
+2. Code Debugging and Analysis after committing code into Github.
 
 ---
 
